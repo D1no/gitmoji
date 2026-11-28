@@ -45,6 +45,7 @@ fn from_help(help: &str) -> Result<String> {
     let mut markdown = String::from("## What Gitmoji can do\n\n");
     for (workflow, command_names) in [
         ("Set up a project", &["init", "doctor", "pin"][..]),
+        ("Author issues and pull requests", &["work"][..]),
         (
             "Plan and write commits",
             &["guide", "staged", "check", "signature"][..],

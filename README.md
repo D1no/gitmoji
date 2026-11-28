@@ -215,6 +215,10 @@ Linux and macOS releases cover arm64 and x86_64.
 - `gitmoji doctor` — Check the installed binary, release pin, hooks, skill, workflows and Dependabot prefixes
 - `gitmoji pin` — Print the release pinned in the project configuration
 
+**Author issues and pull requests**
+
+- `gitmoji work` — Inspect recorded issue or pull request work
+
 **Plan and write commits**
 
 - `gitmoji guide` — Read the guide: no topic for the start, or an emoji, a name, a group or a topic

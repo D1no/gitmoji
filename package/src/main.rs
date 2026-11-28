@@ -25,6 +25,7 @@ mod init;
 mod local_merge;
 mod signature;
 mod upgrade;
+mod work;
 
 #[derive(Parser)]
 #[command(
@@ -85,6 +86,8 @@ enum Action {
     },
     /// Mark agent-written GitHub posts, check their fingerprints, and trace their source.
     Comment(comment::CommentArgs),
+    /// Inspect recorded issue or pull request work.
+    Work(work::WorkArgs),
     /// Synchronize a GitHub pull request title from its incoming commits.
     PrTitle(hosting::TitleArgs),
     /// Check a provisional PR’s follow-up issue or synchronize its PR body.
@@ -377,6 +380,10 @@ fn run(cli: Cli) -> Result<ExitCode> {
         );
         return Ok(ExitCode::SUCCESS);
     }
+    if let Action::Work(args) = cli.command {
+        work::run(args)?;
+        return Ok(ExitCode::SUCCESS);
+    }
     if let Action::Comment(args) = cli.command {
         return Ok(ExitCode::from(comment::run(args)?));
     }
@@ -665,6 +672,7 @@ fn run(cli: Cli) -> Result<ExitCode> {
         | Action::Log { .. }
         | Action::Pin
         | Action::Signature { .. }
+        | Action::Work(_)
         | Action::Comment(_)
         | Action::PrTitle(_)
         | Action::ProvisionalPr(_)

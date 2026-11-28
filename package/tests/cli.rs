@@ -1471,3 +1471,36 @@ fn default_policy_note_names_only_the_working_copy_in_the_current_worktree() {
     git(&linked, &["rm", "--cached", ".config/gitmoji.toml"]);
     assert_eq!(staged(&nested).trim(), note);
 }
+
+#[test]
+fn work_inspect_reads_a_local_record_without_project_setup() {
+    let folder = tempfile::tempdir().unwrap();
+    let markdown = "## Handoff\r\n- [x] Review the **draft**\r\n  - [ ] Publish the note\r\n";
+    std::fs::write(folder.path().join("draft.md"), markdown).unwrap();
+    let report = gitmoji(
+        folder.path(),
+        &["work", "inspect", "--file", "draft.md", "--json", "--body"],
+    );
+    assert!(report.status.success(), "{}", text(&report));
+    let value: serde_json::Value = serde_json::from_slice(&report.stdout).unwrap();
+    assert_eq!(
+        value,
+        serde_json::json!({
+            "source": {"kind": "file", "path": "draft.md"},
+            "tasks": [
+                {"line": 2, "checked": true, "text": "Review the **draft**"},
+                {"line": 3, "parent_line": 2, "checked": false, "text": "Publish the note"}
+            ],
+            "body": markdown
+        })
+    );
+
+    // Host-only options must never appear to succeed on a local source.
+    for options in [&["--related"][..], &["--hostname", "github.com"][..]] {
+        let mut args = vec!["work", "inspect", "--file", "draft.md"];
+        args.extend_from_slice(options);
+        let invalid = gitmoji(folder.path(), &args);
+        assert!(!invalid.status.success(), "{}", text(&invalid));
+        assert!(invalid.stdout.is_empty());
+    }
+}
