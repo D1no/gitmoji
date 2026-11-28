@@ -1505,8 +1505,8 @@ fn work_inspect_reads_a_local_record_without_project_setup() {
         serde_json::json!({
             "source": {"kind": "file", "path": "draft.md"},
             "tasks": [
-                {"line": 2, "checked": true, "text": "Review the **draft**"},
-                {"line": 3, "parent_line": 2, "checked": false, "text": "Publish the note"}
+                {"line": 2, "checked": true, "text": "Review the **draft**", "headings": ["Handoff"]},
+                {"line": 3, "parent_line": 2, "checked": false, "text": "Publish the note", "headings": ["Handoff"]}
             ],
             "body": markdown
         })

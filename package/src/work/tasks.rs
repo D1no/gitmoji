@@ -1,4 +1,4 @@
-use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
+use pulldown_cmark::{Event, HeadingLevel, Options, Parser, Tag, TagEnd};
 use serde::Serialize;
 use std::ops::Range;
 
@@ -7,6 +7,8 @@ pub(super) struct Task {
     pub(super) checked: bool,
     pub(super) text: String,
     pub(super) line: usize,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(super) headings: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) parent_line: Option<usize>,
 }
@@ -50,13 +52,40 @@ pub(super) fn collect(body: &str) -> Vec<Task> {
     let mut counted_to = 0;
     let mut line = 1;
     let mut parent_line = None;
-    let parser = Parser::new_ext(body, Options::ENABLE_TASKLISTS | Options::ENABLE_GFM);
+    let mut headings: Vec<(HeadingLevel, String)> = Vec::new();
+    let mut heading_text: Option<String> = None;
+    let parser = Parser::new_ext(
+        body,
+        Options::ENABLE_TASKLISTS | Options::ENABLE_GFM | Options::ENABLE_STRIKETHROUGH,
+    );
 
     for (event, range) in parser.into_offset_iter() {
         match event {
             Event::Start(Tag::BlockQuote(_)) => quote_depth += 1,
             Event::End(TagEnd::BlockQuote(_)) => quote_depth -= 1,
             _ if quote_depth > 0 => continue,
+            Event::Start(Tag::Heading { .. }) if items.is_empty() => {
+                heading_text = Some(String::new());
+            }
+            Event::Text(text) | Event::Code(text) => {
+                if let Some(title) = &mut heading_text {
+                    title.push_str(&text);
+                }
+            }
+            Event::SoftBreak | Event::HardBreak => {
+                if let Some(title) = &mut heading_text {
+                    title.push(' ');
+                }
+            }
+            Event::End(TagEnd::Heading(level)) => {
+                if let Some(title) = heading_text.take() {
+                    headings.retain(|(ancestor, _)| *ancestor < level);
+                    let title = title.trim();
+                    if !title.is_empty() {
+                        headings.push((level, title.to_owned()));
+                    }
+                }
+            }
             Event::Start(Tag::Item) => items.push(None),
             Event::TaskListMarker(checked) => {
                 let Some(item) = items.last_mut() else {
@@ -72,6 +101,7 @@ pub(super) fn collect(body: &str) -> Vec<Task> {
                     checked,
                     text: String::new(),
                     line,
+                    headings: headings.iter().map(|(_, title)| title.clone()).collect(),
                     parent_line,
                 });
                 parent_line = Some(line);
@@ -110,6 +140,44 @@ mod tests {
             .into_iter()
             .map(|t| (t.checked, t.text, t.line))
             .collect()
+    }
+
+    #[test]
+    fn repeated_checklist_labels_keep_their_section_paths() {
+        let body = concat!(
+            "- [x] Verify\n\n",
+            "# **Website** &amp; [CLI](https://example.org)\n",
+            "### Test `install`\n- [x] Verify\n  - [ ] Verify\n\n",
+            "Acceptance for\n~~legacy~~ users\n---------------\n- [ ] Verify\n\n",
+            "# Release\n- [ ] Verify\n",
+        );
+        let tasks = collect(body);
+        assert_eq!(tasks.len(), 5);
+        assert!(tasks[0].headings.is_empty());
+        assert_eq!(tasks[1].headings, ["Website & CLI", "Test install"]);
+        assert_eq!(tasks[2].headings, tasks[1].headings);
+        assert_eq!(tasks[2].parent_line, Some(tasks[1].line));
+        assert_eq!(
+            tasks[3].headings,
+            ["Website & CLI", "Acceptance for legacy users"]
+        );
+        assert_eq!(tasks[4].headings, ["Release"]);
+    }
+
+    #[test]
+    fn example_headings_do_not_replace_the_document_section() {
+        let body = concat!(
+            "# Acceptance\n\n",
+            "> # Quoted heading\n\n",
+            "```md\n# Fenced heading\n```\n\n",
+            "    # Indented code\n\n",
+            "<!--\n# Comment\n-->\n\n",
+            "- # List item heading\n  - [ ] Check links\n\n",
+            "- [x] Check build\n",
+        );
+        let tasks = collect(body);
+        assert_eq!(tasks.len(), 2);
+        assert!(tasks.iter().all(|task| task.headings == ["Acceptance"]));
     }
 
     #[test]

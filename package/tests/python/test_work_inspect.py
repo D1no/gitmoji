@@ -78,7 +78,7 @@ class WorkInspect(unittest.TestCase):
         self.assertEqual(json.loads(result.stdout), {
             "source": {"kind": "pull_request", "url": self.url, "title": "Ship preview", "state": "closed",
                        "merged": True, "updated_at": "2026-01-02T03:04:05Z"},
-            "tasks": [{"line": 3, "text": "Render preview", "checked": True}],
+            "tasks": [{"line": 3, "text": "Render preview", "checked": True, "headings": ["Acceptance"]}],
         })
 
     def test_related_reads_the_pr_closing_issues_across_repositories(self):

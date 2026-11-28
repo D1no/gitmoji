@@ -36,7 +36,7 @@ In a checklist, a tick records that somebody said so. Where it matters, put the 
 
 Link a partial pull request with `Part of #123` and keep `Closes #123` for the one meant to complete the issue. Give a slice its own sub-issue when it needs its own owner, discussion or timing, and keep the outcome of the whole on the parent. If a decision outlives the pull request, link the issue where its owner will pick it up.
 
-Before the closing pull request lands, read the issue again as it stands now. Then hand back in a sentence or two: what is established, what remains, and what triggers the remaining check.
+Before the closing pull request lands, read the issue again. If acceptance depends on a production check after merge, keep the issue open for that check or link the follow-up that owns it. Then hand back in a sentence or two: what is established, what remains, and what triggers the remaining check.
 
 > Paged export is on trunk. The progress message moved to #218. The first full nightly export runs on the 20th. We’ll use its log to decide whether to close the issue.
 

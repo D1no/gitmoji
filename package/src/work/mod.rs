@@ -177,9 +177,19 @@ impl Inspection {
             }
         }
         if self.tasks.is_empty() {
-            writeln!(out, "No recorded task items.")?;
+            writeln!(
+                out,
+                "No Markdown checklist items. Requirements may appear in the text."
+            )?;
         } else {
+            let mut headings: &[String] = &[];
             for item in &self.tasks {
+                if headings != item.headings.as_slice() {
+                    headings = &item.headings;
+                    if !headings.is_empty() {
+                        writeln!(out, "{}", printable(&headings.join(" › ")))?;
+                    }
+                }
                 let mark = if item.checked { 'x' } else { ' ' };
                 write!(out, "L{}", item.line)?;
                 if let Some(parent) = item.parent_line {
