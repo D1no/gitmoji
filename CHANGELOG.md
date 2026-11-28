@@ -2,6 +2,12 @@
 
 The CLI, skill, and bundled vocabulary share one release number.
 
+## 0.25.0 (28 November 2026)
+
+- Run `gitmoji work guide` for examples of searchable issue titles, open decisions, pull request openings and handing back unfinished work. The installed skill includes the same [authoring guide](https://github.com/D1no/gitmoji/blob/v0.25.0/skills/gitmoji/references/work-authoring.md).
+- Run `gitmoji work inspect` on a Markdown draft or GitHub issue or pull request to see its recorded checklist and source lines. Add `--related` on GitHub to retrieve direct sub-issues or closing issues, and `--json` for structured output. Inspection is read-only.
+- To adopt, set `[vocabulary].version` to `"0.25.0"`, run the standalone installer with `--pinned`, then run `gitmoji init` and `gitmoji doctor`.
+
 ## 0.24.0 (24 November 2026)
 
 - Agent posts now put the robot chip beside the opening words of both short replies and longer issues, PRs and reviews. When a new draft starts with a heading, list or code block, add a short opening paragraph before signing. Gitmoji keeps the headings and their section links intact. Existing v1 posts with either chip layout still verify. [Examples and template guidance](https://github.com/D1no/gitmoji/blob/v0.24.0/skills/gitmoji/references/agent-posts.md)
