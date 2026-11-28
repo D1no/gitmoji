@@ -40,6 +40,7 @@ pub(super) struct Record {
     pub(super) title: String,
     pub(super) state: String,
     pub(super) state_reason: Option<String>,
+    pub(super) labels: Option<Vec<String>>,
     pub(super) merged: Option<bool>,
     pub(super) updated_at: String,
     pub(super) body: String,
@@ -87,6 +88,19 @@ fn record(target: &Target, host: &str, post: &Value) -> Result<Record> {
         (false, Some(Value::String(reason))) if !reason.trim().is_empty() => Some(reason.clone()),
         _ => bail!("invalid GitHub issue state reason"),
     };
+    // A partial label list would make missing names look like unapplied labels.
+    let labels = post["labels"].as_array().and_then(|labels| {
+        labels
+            .iter()
+            .map(|label| {
+                label
+                    .as_str()
+                    .or_else(|| label["name"].as_str())
+                    .filter(|name| !name.trim().is_empty())
+                    .map(str::to_owned)
+            })
+            .collect()
+    });
     let updated_at = post["updated_at"]
         .as_str()
         .context("missing GitHub update timestamp")?;
@@ -107,6 +121,7 @@ fn record(target: &Target, host: &str, post: &Value) -> Result<Record> {
         title: title.to_owned(),
         state: state.to_owned(),
         state_reason,
+        labels,
         merged,
         updated_at: updated_at.to_owned(),
         body: body.to_owned(),
@@ -245,6 +260,25 @@ mod tests {
             record(&target, HOST, &post)?.state_reason.as_deref(),
             Some("not_planned")
         );
+        Ok(())
+    }
+
+    #[test]
+    fn labels_preserve_host_order_and_distinguish_empty_from_unavailable() -> Result<()> {
+        let target = Target::parse(URL, HOST)?;
+        let mut post = issue();
+        assert_eq!(record(&target, HOST, &post)?.labels, None);
+        post["labels"] = json!([]);
+        assert_eq!(record(&target, HOST, &post)?.labels, Some(vec![]));
+        post["labels"] = json!([{"name":"team: docs"}, "Priority"]);
+        assert_eq!(
+            record(&target, HOST, &post)?.labels,
+            Some(vec!["team: docs".into(), "Priority".into()])
+        );
+        for malformed in [json!(null), json!("bug"), json!([{"name":"bug"}, {}])] {
+            post["labels"] = malformed;
+            assert_eq!(record(&target, HOST, &post)?.labels, None);
+        }
         Ok(())
     }
 

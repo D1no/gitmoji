@@ -67,6 +67,8 @@ enum Source {
         #[serde(skip_serializing_if = "Option::is_none")]
         state_reason: Option<String>,
         #[serde(skip_serializing_if = "Option::is_none")]
+        labels: Option<Vec<String>>,
+        #[serde(skip_serializing_if = "Option::is_none")]
         merged: Option<bool>,
     },
 }
@@ -93,6 +95,7 @@ impl Inspect {
                 updated_at: record.updated_at,
                 merged: record.merged,
                 state_reason: record.state_reason,
+                labels: record.labels,
             };
             (origin, record.body, record.relations)
         } else if let Some(path) = &self.file {
@@ -154,6 +157,7 @@ impl Inspection {
                 updated_at,
                 merged,
                 state_reason,
+                labels,
                 ..
             } => {
                 let display_state = if *merged == Some(true) {
@@ -167,6 +171,9 @@ impl Inspection {
                 }
                 writeln!(out, ")")?;
                 writeln!(out, "Source: {url}\nRecord updated: {updated_at}")?;
+                if let Some(names) = labels.as_ref().filter(|names| !names.is_empty()) {
+                    writeln!(out, "Labels: {}", printable(&names.join(", ")))?;
+                }
             }
         }
         if self.tasks.is_empty() {

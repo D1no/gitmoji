@@ -46,6 +46,8 @@ The person or agent holding the issue decides whether it is accepted. Leave a cl
 
 Pair an internal nickname with the word a newcomer would search for: "Harbor (the partner sign-in page)". If the project already keeps a glossary, link the term to it.
 
+Use an existing label when several records belong in the same queue: a payments team might follow `billing` across issues and PRs. Keep the particular change in the title. “Preserve the invoice number on cancelled orders” is still searchable when someone encounters it outside that queue.
+
 ## Check a draft as an agent
 
 ```sh
