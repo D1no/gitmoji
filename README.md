@@ -215,6 +215,10 @@ Linux and macOS releases cover arm64 and x86_64.
 - `gitmoji doctor` — Check the installed binary, release pin, hooks, skill, workflows and Dependabot prefixes
 - `gitmoji pin` — Print the release pinned in the project configuration
 
+**Author issues and pull requests**
+
+- `gitmoji work` — Guide authors and inspect recorded issue or pull request work
+
 **Plan and write commits**
 
 - `gitmoji guide` — Read the guide: no topic for the start, or an emoji, a name, a group or a topic
@@ -253,6 +257,6 @@ Gitmoji updates the emoji prefix as commits arrive. The words remain editable. A
 
 ## Guides
 
-[Authoring commits](skills/gitmoji/SKILL.md) · [History upgrades](skills/gitmoji/references/upgrade-history.md) · [CLI](package/README.md) · [Agent skill](skills/README.md) · [Contributing](AGENTS.md) · [Development](docs/development.md) · [Website](website/README.md) · [CI and releases](.github/ci-and-releases.md)
+[Authoring commits](skills/gitmoji/SKILL.md) · [Writing issues and PRs](skills/gitmoji/references/work-authoring.md) · [History upgrades](skills/gitmoji/references/upgrade-history.md) · [CLI](package/README.md) · [Agent skill](skills/README.md) · [Contributing](AGENTS.md) · [Development](docs/development.md) · [Website](website/README.md) · [CI and releases](.github/ci-and-releases.md)
 
 [Changelog](CHANGELOG.md) · [MIT license](LICENSE)

@@ -1,6 +1,6 @@
 ---
 name: gitmoji
-description: Write git commits in the Gitmoji Triangle convention (emoji pair, ticket, scope, summary) and split staged work into one decision per commit. Use before planning the commits for a ticket, before every `git commit`, when the `gitmoji` commit-msg hook refuses a subject, when landing a pull request, and when reviewing generated messages in older history.
+description: Write git commits in the Gitmoji Triangle convention (emoji pair, ticket, scope, summary) and split staged work into one decision per commit. Use before planning the commits for a ticket, before every `git commit`, when the `gitmoji` commit-msg hook refuses a subject, when landing a pull request, when opening or updating an issue or pull request description, and when reviewing generated messages in older history.
 compatibility: Uses Git and the released gitmoji binary (https://github.com/D1no/gitmoji).
 ---
 
@@ -75,6 +75,10 @@ for the whole vocabulary, and tell the person that the command is missing.
 ## Posting on GitHub
 
 When writing an issue or PR description, a conversation comment, a review, or a line reply as an agent, open with a short paragraph that states your point. Put any heading, list, or suggestion block below it. Prepare the Markdown with `gitmoji comment sign`, verify the raw file with `gitmoji comment check`, then send that exact file. Use the ordinary PR title workflow for titles. A person writing their own comment can post directly. [Signing, tracing and harness attribution](references/agent-posts.md) · [Pre-post hooks](references/post-hooks.md)
+
+## Writing an issue or a pull request
+
+Before you open or refresh an issue, ask for review, or hand finished work back to its issue, run `gitmoji work guide`. It covers what an issue and a pull request each owe the reader, when to leave a title or an opening as it is, open choices and acceptance, partial work and sub-issues. If the command is missing, read [the same guide](references/work-authoring.md). Use `gitmoji work inspect < draft.md` to read the draft’s recorded checklist items and their source lines.
 
 ## Before you write code: plan the commits
 

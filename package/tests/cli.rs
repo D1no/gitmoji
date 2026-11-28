@@ -39,6 +39,23 @@ fn git(folder: &Path, args: &[&str]) {
 }
 
 #[test]
+fn work_guide_matches_the_reference_installed_in_a_fresh_repository() {
+    let here = scratch("work-guide");
+    let guide = gitmoji(&here, &["work", "guide"]);
+    assert!(guide.status.success(), "{}", text(&guide));
+    git(&here, &["init", "-q"]);
+    let initialized = gitmoji(&here, &["init"]);
+    assert!(initialized.status.success(), "{}", text(&initialized));
+    let installed = here.join(".claude/skills/gitmoji/references/work-authoring.md");
+    assert_eq!(guide.stdout, std::fs::read(installed).unwrap());
+    assert_eq!(
+        guide.stdout,
+        include_bytes!("../../skills/gitmoji/references/work-authoring.md")
+    );
+    std::fs::remove_dir_all(here).unwrap();
+}
+
+#[test]
 fn explain_should_read_a_subject_and_a_run_of_emojis() {
     let here = scratch("explain");
     let subject = gitmoji(&here, &["explain", "🧩👔 #1 (server): allow an appeal"]);
@@ -1470,4 +1487,37 @@ fn default_policy_note_names_only_the_working_copy_in_the_current_worktree() {
     assert!(staged(&nested).is_empty());
     git(&linked, &["rm", "--cached", ".config/gitmoji.toml"]);
     assert_eq!(staged(&nested).trim(), note);
+}
+
+#[test]
+fn work_inspect_reads_a_local_record_without_project_setup() {
+    let folder = tempfile::tempdir().unwrap();
+    let markdown = "## Handoff\r\n- [x] Review the **draft**\r\n  - [ ] Publish the note\r\n";
+    std::fs::write(folder.path().join("draft.md"), markdown).unwrap();
+    let report = gitmoji(
+        folder.path(),
+        &["work", "inspect", "--file", "draft.md", "--json", "--body"],
+    );
+    assert!(report.status.success(), "{}", text(&report));
+    let value: serde_json::Value = serde_json::from_slice(&report.stdout).unwrap();
+    assert_eq!(
+        value,
+        serde_json::json!({
+            "source": {"kind": "file", "path": "draft.md"},
+            "tasks": [
+                {"line": 2, "checked": true, "text": "Review the **draft**", "headings": ["Handoff"]},
+                {"line": 3, "parent_line": 2, "checked": false, "text": "Publish the note", "headings": ["Handoff"]}
+            ],
+            "body": markdown
+        })
+    );
+
+    // Host-only options must never appear to succeed on a local source.
+    for options in [&["--related"][..], &["--hostname", "github.com"][..]] {
+        let mut args = vec!["work", "inspect", "--file", "draft.md"];
+        args.extend_from_slice(options);
+        let invalid = gitmoji(folder.path(), &args);
+        assert!(!invalid.status.success(), "{}", text(&invalid));
+        assert!(invalid.stdout.is_empty());
+    }
 }

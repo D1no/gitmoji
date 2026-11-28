@@ -81,7 +81,7 @@ fn render() -> Result<String> {
     page.push('\n');
     page.push_str(features::render()?.trim_end());
     page.push_str("\n\n## Pull request titles\n\nGitmoji updates the emoji prefix as commits arrive. The words remain editable. A landed merge adds the PR number at the end. [PR and merge setup](skills/gitmoji/references/pull-requests.md) · [Local branch merges](skills/gitmoji/references/pull-requests.md#local-branch-merges)\n\n");
-    page.push_str("## Guides\n\n[Authoring commits](skills/gitmoji/SKILL.md) · [History upgrades](skills/gitmoji/references/upgrade-history.md) · [CLI](package/README.md) · [Agent skill](skills/README.md) · [Contributing](AGENTS.md) · [Development](docs/development.md) · [Website](website/README.md) · [CI and releases](.github/ci-and-releases.md)\n\n[Changelog](CHANGELOG.md) · [MIT license](LICENSE)\n");
+    page.push_str("## Guides\n\n[Authoring commits](skills/gitmoji/SKILL.md) · [Writing issues and PRs](skills/gitmoji/references/work-authoring.md) · [History upgrades](skills/gitmoji/references/upgrade-history.md) · [CLI](package/README.md) · [Agent skill](skills/README.md) · [Contributing](AGENTS.md) · [Development](docs/development.md) · [Website](website/README.md) · [CI and releases](.github/ci-and-releases.md)\n\n[Changelog](CHANGELOG.md) · [MIT license](LICENSE)\n");
     Ok(page)
 }
 
