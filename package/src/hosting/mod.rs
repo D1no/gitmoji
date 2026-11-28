@@ -46,6 +46,41 @@ fn valid_repo(repo: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || b"._-".contains(&c))
 }
 
+pub(crate) fn permalink_host(hostname: Option<&str>) -> String {
+    hostname
+        .map(str::to_owned)
+        .or_else(|| env::var("GH_HOST").ok())
+        .unwrap_or_else(|| "github.com".to_owned())
+        .to_ascii_lowercase()
+}
+
+/// Resolve a web permalink within the configured host before looking up credentials.
+pub(crate) fn repository_permalink<'a>(url: &'a str, host: &str) -> Result<(String, &'a str)> {
+    let (authority, path) = url
+        .strip_prefix("https://")
+        .and_then(|url| url.split_once('/'))
+        .context("use an HTTPS GitHub permalink")?;
+    ensure!(
+        valid_host(host) && authority.eq_ignore_ascii_case(host),
+        "permalink host differs from the configured GitHub host; for Enterprise, set --hostname or GH_HOST"
+    );
+    let mut parts = path.splitn(3, '/');
+    let (Some(owner), Some(name), Some(path)) = (parts.next(), parts.next(), parts.next()) else {
+        bail!("expected an issue or pull request permalink");
+    };
+    let repo = format!("{owner}/{name}").to_ascii_lowercase();
+    ensure!(valid_repo(&repo), "expected a valid OWNER/REPO");
+    Ok((repo, path))
+}
+
+pub(crate) fn positive_id(text: &str) -> Result<u64> {
+    ensure!(
+        !text.starts_with('0') && text.bytes().all(|c| c.is_ascii_digit()),
+        "expected a positive numeric GitHub identifier"
+    );
+    text.parse().context("invalid GitHub identifier")
+}
+
 fn valid_host(host: &str) -> bool {
     let name = if let Some((name, port)) = host.rsplit_once(':') {
         if !port.parse::<u16>().is_ok_and(|p| p > 0) {

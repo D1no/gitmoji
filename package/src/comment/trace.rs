@@ -6,7 +6,7 @@ use serde::Serialize;
 use serde_json::{Value, json};
 
 use super::inspect;
-use crate::hosting::Client;
+use crate::hosting::{Client, permalink_host, positive_id as number, repository_permalink};
 
 #[derive(Args)]
 pub(super) struct TraceArgs {
@@ -49,33 +49,16 @@ struct Target {
     description_id: Option<u64>,
 }
 
-fn number(text: &str) -> Result<u64> {
-    ensure!(
-        !text.starts_with('0') && text.bytes().all(|c| c.is_ascii_digit()),
-        "expected a positive numeric GitHub identifier"
-    );
-    text.parse().context("invalid GitHub identifier")
-}
-
 impl Target {
     fn parse(url: &str, hostname: &str) -> Result<Self> {
-        let (host, path) = url
-            .strip_prefix("https://")
-            .and_then(|url| url.split_once('/'))
-            .context("use an HTTPS GitHub permalink")?;
-        ensure!(
-            host.eq_ignore_ascii_case(hostname),
-            "permalink host differs from the configured GitHub host; for Enterprise, set --hostname or GH_HOST"
-        );
+        let (repo, path) = repository_permalink(url, hostname)?;
         let (path, fragment) = path
             .split_once('#')
             .map_or((path, None), |(path, fragment)| (path, Some(fragment)));
         let parts: Vec<_> = path.trim_end_matches('/').split('/').collect();
-        let [owner, repo, section, number_str, tail @ ..] = parts.as_slice() else {
+        let [section, number_str, tail @ ..] = parts.as_slice() else {
             bail!("expected an issue or pull request permalink");
         };
-        // Client::new independently validates OWNER/REPO before any credential lookup.
-        ensure!(!owner.is_empty() && !repo.is_empty(), "expected OWNER/REPO");
         let number_id = number(number_str)?;
         // GitHub's Copy link on a PR description uses the numeric *issue* ID.
         let description_id = fragment
@@ -103,7 +86,7 @@ impl Target {
             _ => bail!("unsupported GitHub post path or fragment; use the post's permalink"),
         };
         Ok(Self {
-            repo: format!("{owner}/{repo}").to_ascii_lowercase(),
+            repo,
             number: number_id,
             post,
             description_id,
@@ -233,11 +216,7 @@ fn trace<'a>(
 
 pub(super) fn run(args: TraceArgs) -> Result<u8> {
     // The supplied URL identifies a post, never a new destination for an ambient token.
-    let host = args
-        .hostname
-        .or_else(|| std::env::var("GH_HOST").ok())
-        .unwrap_or_else(|| "github.com".to_owned())
-        .to_ascii_lowercase();
+    let host = permalink_host(args.hostname.as_deref());
     let target = Target::parse(&args.url, &host)?;
     let client = Client::new(&host, &target.repo)?;
     let post = client.get(&target.endpoint())?;
