@@ -86,7 +86,7 @@ enum Action {
     },
     /// Mark agent-written GitHub posts, check their fingerprints, and trace their source.
     Comment(comment::CommentArgs),
-    /// Inspect recorded issue or pull request work.
+    /// Guide authors and inspect recorded issue or pull request work.
     Work(work::WorkArgs),
     /// Synchronize a GitHub pull request title from its incoming commits.
     PrTitle(hosting::TitleArgs),

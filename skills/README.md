@@ -10,6 +10,7 @@ only when the skill points to it.
 | `gitmoji/references/vocabulary.txt` | The whole guide, for when the command is not installed. Generated |
 | `gitmoji/references/pull-requests.md`, `upgrade-history.md` | Setup, landing and retrospective history upgrades |
 | [Dependabot](gitmoji/references/dependabot.md) | Commit prefixes for single and grouped version updates |
+| [Work authoring](gitmoji/references/work-authoring.md) | Issue and pull request descriptions; `gitmoji work guide` prints it |
 
 ## Rules for this folder
 

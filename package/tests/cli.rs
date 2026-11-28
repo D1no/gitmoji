@@ -39,6 +39,23 @@ fn git(folder: &Path, args: &[&str]) {
 }
 
 #[test]
+fn work_guide_matches_the_reference_installed_in_a_fresh_repository() {
+    let here = scratch("work-guide");
+    let guide = gitmoji(&here, &["work", "guide"]);
+    assert!(guide.status.success(), "{}", text(&guide));
+    git(&here, &["init", "-q"]);
+    let initialized = gitmoji(&here, &["init"]);
+    assert!(initialized.status.success(), "{}", text(&initialized));
+    let installed = here.join(".claude/skills/gitmoji/references/work-authoring.md");
+    assert_eq!(guide.stdout, std::fs::read(installed).unwrap());
+    assert_eq!(
+        guide.stdout,
+        include_bytes!("../../skills/gitmoji/references/work-authoring.md")
+    );
+    std::fs::remove_dir_all(here).unwrap();
+}
+
+#[test]
 fn explain_should_read_a_subject_and_a_run_of_emojis() {
     let here = scratch("explain");
     let subject = gitmoji(&here, &["explain", "🧩👔 #1 (server): allow an appeal"]);

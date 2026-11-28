@@ -36,6 +36,7 @@ const REFERENCE: &str = "references/vocabulary.txt";
 /// The skill's other files, as they stand in `skills/gitmoji` of this repository.
 const SKILL: &[(&str, &str)] = &[
     ("SKILL.md", include_str!("../../skills/gitmoji/SKILL.md")),
+    ("references/work-authoring.md", crate::work::GUIDE),
     (
         "references/agent-posts.md",
         include_str!("../../skills/gitmoji/references/agent-posts.md"),

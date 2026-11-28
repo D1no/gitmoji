@@ -27,6 +27,14 @@ The `dependabot:prefixes` row reads `.github/dependabot.yml` first and uses `.gi
 
 An optional `warnings` array identifies prefixes Dependabot rewrites in stored commit messages. For example, `🧩⬆️ — (deps)` produces an advisory about `:arrow_up:` and remains valid for the bot. The spelling `🧩⬆ — (deps)` preserves Unicode in Git. A heading that fails validation before or after the rewrite produces a `mismatch` and exit 1. [Dependabot's commit message builder](https://github.com/dependabot/dependabot-core/blob/cbabeb7b1671021a093ac3990c9e0ac17dc20fdd/common/lib/dependabot/pull_request_creator/message_builder.rb#L339-L342)
 
+## Inspect an issue or pull request
+
+`gitmoji work guide` prints the [authoring guide](../skills/gitmoji/references/work-authoring.md). To inspect a saved draft, use `gitmoji work inspect --file draft.md` or pipe Markdown to `gitmoji work inspect`. Both work outside a Git repository.
+
+For a hosted record, pass its canonical GitHub issue or PR URL. Use `--hostname HOST` or `GH_HOST` for a trusted Enterprise host, with the same credentials as the other GitHub commands. Add `--related` to read visible direct sub-issues or a PR’s closing issues. GitHub serves the description and relationships in separate reads. If it cannot return the requested collection, inspection exits with an error.
+
+`--json` returns the source and a `tasks` array in document order. Each item has its stored `checked` value, its own Markdown `text`, and one-based `line`. A nested task identifies its enclosing task with `parent_line`. Examples in blockquotes, fenced code, and Markdown comments do not become separate tasks. The hosted source includes the title, state, and record update time. Issues include the host’s `state_reason` when available. PRs report `merged`. Request `--body` for the full source Markdown, or `--related` for a typed collection of linked records. A check mark records the disposition written in the document.
+
 ## Commands
 
 Run these in `package/`. CI checks formatting, lint and tests on Linux, macOS and

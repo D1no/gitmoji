@@ -217,7 +217,7 @@ Linux and macOS releases cover arm64 and x86_64.
 
 **Author issues and pull requests**
 
-- `gitmoji work` — Inspect recorded issue or pull request work
+- `gitmoji work` — Guide authors and inspect recorded issue or pull request work
 
 **Plan and write commits**
 
@@ -257,6 +257,6 @@ Gitmoji updates the emoji prefix as commits arrive. The words remain editable. A
 
 ## Guides
 
-[Authoring commits](skills/gitmoji/SKILL.md) · [History upgrades](skills/gitmoji/references/upgrade-history.md) · [CLI](package/README.md) · [Agent skill](skills/README.md) · [Contributing](AGENTS.md) · [Development](docs/development.md) · [Website](website/README.md) · [CI and releases](.github/ci-and-releases.md)
+[Authoring commits](skills/gitmoji/SKILL.md) · [Writing issues and PRs](skills/gitmoji/references/work-authoring.md) · [History upgrades](skills/gitmoji/references/upgrade-history.md) · [CLI](package/README.md) · [Agent skill](skills/README.md) · [Contributing](AGENTS.md) · [Development](docs/development.md) · [Website](website/README.md) · [CI and releases](.github/ci-and-releases.md)
 
 [Changelog](CHANGELOG.md) · [MIT license](LICENSE)

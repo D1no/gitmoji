@@ -12,6 +12,8 @@ use anyhow::{Context, Result};
 use clap::{Args, Subcommand};
 use serde::Serialize;
 
+pub(crate) const GUIDE: &str = include_str!("../../../skills/gitmoji/references/work-authoring.md");
+
 #[derive(Args)]
 pub(crate) struct WorkArgs {
     #[command(subcommand)]
@@ -20,6 +22,8 @@ pub(crate) struct WorkArgs {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Print the installed issue and pull request authoring guide.
+    Guide,
     /// Read an issue or pull request body, or Markdown on stdin, and list its recorded tasks.
     Inspect(Inspect),
 }
@@ -204,6 +208,7 @@ impl Inspection {
 pub(crate) fn run(args: WorkArgs) -> Result<()> {
     let mut stdout = io::stdout().lock();
     match args.command {
+        Command::Guide => stdout.write_all(GUIDE.as_bytes())?,
         Command::Inspect(options) => {
             let json = options.json;
             let report = options.read()?;
