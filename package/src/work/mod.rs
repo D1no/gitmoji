@@ -1,5 +1,7 @@
 //! Authoring guidance and read-only observations from a single work record.
 
+mod relations;
+mod source;
 mod tasks;
 
 use std::fs;
@@ -18,15 +20,24 @@ pub(crate) struct WorkArgs {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Read a Markdown file or stdin and list the recorded tasks.
+    /// Read an issue or pull request body, or Markdown on stdin, and list its recorded tasks.
     Inspect(Inspect),
 }
 
 #[derive(Args)]
 struct Inspect {
+    /// Canonical GitHub issue or pull request URL.
+    #[arg(conflicts_with = "file")]
+    url: Option<String>,
     /// Read this Markdown file instead of stdin.
     #[arg(long, value_name = "PATH")]
     file: Option<PathBuf>,
+    /// Trusted GitHub hostname for credentials (default GH_HOST or github.com).
+    #[arg(long, requires = "url", conflicts_with = "file")]
+    hostname: Option<String>,
+    /// Include GitHub's visible direct sub-issues or closing issues for this record.
+    #[arg(long, requires = "url", conflicts_with = "file")]
+    related: bool,
     /// Include the source Markdown body.
     #[arg(long)]
     body: bool,
@@ -43,6 +54,17 @@ enum Source {
         #[serde(skip_serializing_if = "Option::is_none")]
         path: Option<String>,
     },
+    Hosted {
+        kind: String,
+        url: String,
+        title: String,
+        state: String,
+        updated_at: String,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        state_reason: Option<String>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        merged: Option<bool>,
+    },
 }
 
 #[derive(Serialize)]
@@ -50,12 +72,26 @@ struct Inspection {
     source: Source,
     tasks: Vec<tasks::Task>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    relations: Option<relations::Relations>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     body: Option<String>,
 }
 
 impl Inspect {
     fn read(self) -> Result<Inspection> {
-        let (source, body) = if let Some(path) = &self.file {
+        let (source, body, relations) = if let Some(url) = &self.url {
+            let record = source::fetch(url, self.hostname.as_deref(), self.related)?;
+            let origin = Source::Hosted {
+                kind: record.kind,
+                url: record.url,
+                title: record.title,
+                state: record.state,
+                updated_at: record.updated_at,
+                merged: record.merged,
+                state_reason: record.state_reason,
+            };
+            (origin, record.body, record.relations)
+        } else if let Some(path) = &self.file {
             let body = fs::read_to_string(path)
                 .with_context(|| format!("could not read Markdown from {}", path.display()))?;
             (
@@ -64,6 +100,7 @@ impl Inspect {
                     path: Some(path.display().to_string()),
                 },
                 body,
+                None,
             )
         } else {
             let mut body = String::new();
@@ -76,11 +113,13 @@ impl Inspect {
                     path: None,
                 },
                 body,
+                None,
             )
         };
         Ok(Inspection {
             tasks: tasks::collect(&body),
             source,
+            relations,
             body: self.body.then_some(body),
         })
     }
@@ -104,6 +143,27 @@ impl Inspection {
                     printable(path.as_deref().unwrap_or(kind))
                 )?;
             }
+            Source::Hosted {
+                url,
+                title,
+                state,
+                updated_at,
+                merged,
+                state_reason,
+                ..
+            } => {
+                let display_state = if *merged == Some(true) {
+                    "merged"
+                } else {
+                    state.as_str()
+                };
+                write!(out, "{} ({display_state}", printable(title))?;
+                if let Some(reason) = state_reason {
+                    write!(out, ", {}", printable(reason))?;
+                }
+                writeln!(out, ")")?;
+                writeln!(out, "Source: {url}\nRecord updated: {updated_at}")?;
+            }
         }
         if self.tasks.is_empty() {
             writeln!(out, "No recorded task items.")?;
@@ -115,6 +175,23 @@ impl Inspection {
                     write!(out, " (under L{parent})")?;
                 }
                 writeln!(out, " [{mark}] {}", printable(&item.text))?;
+            }
+        }
+        if let Some(relations) = &self.relations {
+            let label = if relations.kind == "sub_issues" {
+                "Visible sub-issues"
+            } else {
+                "Visible closing issues"
+            };
+            writeln!(out, "{label} ({})", relations.records.len())?;
+            for record in &relations.records {
+                writeln!(
+                    out,
+                    "{} ({}) {}",
+                    record.url,
+                    record.state,
+                    printable(&record.title)
+                )?;
             }
         }
         if let Some(body) = &self.body {
