@@ -26,6 +26,8 @@ When you do edit:
 
 Give the fact the title leaves out and the reader needs first. For a failure that is usually the condition under which it fails. For a proposal it is the open choice, with its options and who decides. For a pull request it is what a person can inspect: a design file, a shared component, a running screen, a test run.
 
+For example, an issue titled **Choose what the delivery badge shows before carrier confirmation** could open with “We have an estimate before the carrier confirms the day. Should the badge show ‘Estimated Friday’ or wait until there is a confirmed date?” A later pull request can name the option it implements.
+
 Acceptance, where the work has one, is something a person can observe: "A cancelled order shows its original invoice number on the customer page."
 
 In a checklist, a tick records that somebody said so. Where it matters, put the observation beside it: "Export completes for 12,400 invoices (staging, 14 May)". For a box that stays open, say whether the work moved, was dropped or is waiting.
