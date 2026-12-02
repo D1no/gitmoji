@@ -3,8 +3,9 @@
 use std::collections::BTreeMap;
 
 use crate::config::Config;
+use crate::fix::replace_shortcodes;
 use crate::subject::{REVIEW_RESPONSE, authored_heading, read_tags};
-use crate::vocabulary::{Slot, Token, Vocabulary};
+use crate::vocabulary::{Slot, Token, Vocabulary, normalize};
 
 const AREA_LIMIT: usize = 3;
 const PR_LIMIT: usize = 9;
@@ -252,6 +253,51 @@ fn human_title<'a>(mut title: &'a str, number: u64, vocab: &Vocabulary) -> &'a s
     }
 }
 
+// A PR can inherit its title from any incoming commit. Compare the entire
+// heading and its summary before treating part of the author's title as boilerplate.
+fn copied_summary<'a>(
+    title: &'a str,
+    subjects: &[String],
+    vocab: &Vocabulary,
+    is_ticket: &impl Fn(&str) -> bool,
+) -> Option<&'a str> {
+    let (cluster, rest, review) = authored_heading(title).ok()?;
+    let (ticket, scoped) = rest.split_once(' ')?;
+    let (scope, summary) = scoped.strip_prefix('(')?.split_once("): ")?;
+    if scope.is_empty() || scope.contains(['(', ')', ' ']) || summary.trim().is_empty() {
+        return None;
+    }
+    let cluster = normalize(&replace_shortcodes(vocab, cluster));
+    let tags = read_tags(vocab, true, &cluster).ok()?;
+    if ticket == "—" {
+        if tags.modifier.is_some() {
+            return None;
+        }
+    } else if !is_ticket(ticket) {
+        return None;
+    }
+
+    let fields = rest.strip_suffix(summary)?;
+    subjects
+        .iter()
+        .any(|subject| {
+            let Ok((stored_cluster, stored_rest, stored_review)) = authored_heading(subject) else {
+                return false;
+            };
+            stored_review == review
+                && normalize(stored_cluster) == cluster
+                && stored_rest
+                    .strip_prefix(fields)
+                    .is_some_and(|stored_summary| {
+                        !stored_summary.trim().is_empty()
+                            && summary.strip_prefix(stored_summary).is_some_and(|tail| {
+                                tail.is_empty() || tail.starts_with(char::is_whitespace)
+                            })
+                    })
+        })
+        .then_some(summary)
+}
+
 /// Evidence shown with a preview. Coverage counts commits before symbol deduplication.
 #[derive(serde::Serialize)]
 pub struct Caption {
@@ -268,6 +314,8 @@ pub struct Caption {
     // truncate a modifier. Compare exact prior output when verifying historical landings.
     #[serde(skip)]
     historical_titles: Vec<String>,
+    #[serde(skip)]
+    copied_landed_titles: Vec<String>,
     /// The landed commit subject, including the GitHub PR suffix.
     pub subject: String,
     /// Incoming non-merge commits with a recognized heading.
@@ -282,6 +330,12 @@ impl Caption {
         self.title == local
             || self.previous_title.as_deref() == Some(local)
             || self.historical_titles.iter().any(|title| title == local)
+            || self.matches_copied_landed_title(local)
+    }
+
+    /// Was this exact inventory rendered alongside an independently matched commit heading?
+    pub fn matches_copied_landed_title(&self, local: &str) -> bool {
+        self.copied_landed_titles.iter().any(|title| title == local)
     }
 }
 
@@ -341,7 +395,9 @@ pub fn summarize_pr_with_tickets(
         return Err("use a nonempty, single-line pull request title".to_string());
     }
 
-    let human = human_title(title, number, vocab);
+    let original = human_title(title, number, vocab);
+    let copied = copied_summary(original, subjects, vocab, &is_ticket);
+    let human = copied.unwrap_or(original);
     let limit = if contains_merge {
         MERGE_LIMIT
     } else {
@@ -383,7 +439,19 @@ pub fn summarize_pr_with_tickets(
             }
         }
     }
+    let mut copied_landed_titles = Vec::new();
+    if copied.is_some() {
+        for width in [limit, PR_LIMIT] {
+            if let Some(prefix) = inventory.prefix(width, &signs) {
+                let prior = format!("{prefix} {original}");
+                if !copied_landed_titles.contains(&prior) {
+                    copied_landed_titles.push(prior);
+                }
+            }
+        }
+    }
     Ok(Caption {
+        copied_landed_titles,
         previous_title,
         subject: format!("{title} (#{number})"),
         title,
