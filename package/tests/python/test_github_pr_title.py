@@ -156,6 +156,29 @@ class TitleTests(unittest.TestCase):
         self.assertIn("closed", res2.stdout)
         self.assertEqual(self.state["patches"], [])
 
+    def test_copied_upgrade_heading_is_removed_once_on_the_host(self):
+        summary = "Bump fixture-mill from 1.0 to 1.1 in /app"
+        subject = f"🧑‍💻⬆ — (deps): {summary}"
+        self.git(self.work, "checkout", "--quiet", "--detach", self.base)
+        self.git(self.work, "commit", "--quiet", "--allow-empty", "--author",
+                 "dependabot[bot] <updater@enterprise.example>", "-m", subject)
+        head = self.git(self.work, "rev-parse", "HEAD")
+        self.git(self.work, "push", "--quiet", "origin", f"+{head}:refs/pull/12/head")
+        self.state["pull"].update(title=subject, head={"sha": head})
+
+        first = self.run_cli()
+        self.assertEqual(first.returncode, 0, first.stderr)
+        self.assertEqual(self.state["patches"], [
+            ("/api/v3/repos/example/project/pulls/12", {"title": f"[`🧑‍💻⬆️`] {summary}"})
+        ])
+
+        # Serve the accepted PATCH as the PR's current title on the next webhook.
+        self.state["pull"].update(self.state["patches"][0][1])
+        second = self.run_cli()
+        self.assertEqual(second.returncode, 0, second.stderr)
+        self.assertIn("matches", second.stdout)
+        self.assertEqual(len(self.state["patches"]), 1)
+
     def test_provisional_caption_follows_amended_commits_and_manual_title(self):
         self.git(self.work, "checkout", "--quiet", "--detach", self.base)
         self.git(self.work, "commit", "--quiet", "--allow-empty", "-m", "🎨🎭🚧 #81 (feed): sketch a prototype")
