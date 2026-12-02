@@ -11,7 +11,7 @@ use regex::bytes::Regex;
 
 use super::{
     objects::{Commit, command, git, line, partition, tree_changes},
-    pulls::{Pull, Pulls},
+    pulls::Pulls,
 };
 
 #[derive(Debug, thiserror::Error)]
@@ -131,16 +131,11 @@ fn target_title(obj: &Commit) -> Result<String> {
     Ok(checked_title(&subject, "target commit")?.into())
 }
 
-fn merge_caption(
-    pr: &Pull,
+fn incoming_for_landing(
     parents: &[String],
-    source: &str,
     vocab: &Vocabulary,
-) -> Result<Caption> {
-    checked_title(source, "pull request")?;
-    let incoming =
-        crate::history::incoming_commits_with(&parents[0], &[&parents[1]], vocab, git_text)?;
-    incoming.summarize_pr(pr.number, source, vocab)
+) -> Result<crate::history::IncomingCommits> {
+    crate::history::incoming_commits_with(&parents[0], &[&parents[1]], vocab, git_text)
 }
 
 fn rewritten_evidence(original: &str, oid: &str, parents: &[String]) -> Result<&'static str> {
@@ -228,9 +223,11 @@ fn verified_landing(
         } else {
             &pr.title
         };
+        let title = checked_title(title, "pull request")?;
+        let incoming = incoming_for_landing(&obj.parents, vocab)?;
         return Ok(Some((
             *n,
-            merge_caption(pr, &obj.parents, title, vocab)?,
+            incoming.summarize_pr(pr.number, title, vocab)?,
             "exact merged PR commit".into(),
         )));
     }
@@ -273,7 +270,9 @@ fn verified_landing(
         evidence.push_str("; ");
         evidence.push_str(rewritten_evidence(original, oid, &obj.parents)?);
     }
-    let caption = merge_caption(pr, &obj.parents, &pr.title, vocab)?;
+    let title = checked_title(&pr.title, "pull request")?;
+    let incoming = incoming_for_landing(&obj.parents, vocab)?;
+    let caption = incoming.summarize_pr(pr.number, title, vocab)?;
     if caption.recognized == 0 {
         review!("caption has no corroborating commit inventory");
     }
@@ -284,7 +283,12 @@ fn verified_landing(
         .unwrap_or(old)
         .trim_end_matches(&format!(" (#{n})")[..]);
     if !caption.matches_landed_title(local) {
-        review!("caption does not match the merged PR title and incoming inventory");
+        // The host may already have the correction while Git still has the old doubled title.
+        let landed =
+            incoming.summarize_pr(pr.number, checked_title(local, "landed title")?, vocab)?;
+        if !landed.matches_copied_landed_title(local) || landed.title != caption.title {
+            review!("caption does not match the merged PR title and incoming inventory");
+        }
     }
     Ok(Some((n, caption, evidence)))
 }

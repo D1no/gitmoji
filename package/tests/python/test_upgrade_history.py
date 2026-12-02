@@ -600,6 +600,48 @@ class UpgradeHistory(unittest.TestCase):
         self.assertIn('different trees', row['review'])
         self.assertNotIn('subject_new', row)
 
+    def test_dependency_heading_repairs_require_matching_landed_evidence(self):
+        summary = 'Bump sample from 1.0 to 1.1 in /app'
+        subject = f'🧑‍💻⬆ — (deps): {summary}'
+        badge = '[`🧑‍💻⬆️`]'
+        clean = f'{badge} {summary}'
+        doubled = f'{badge} {subject}'
+        self.git('switch', '-qc', 'dependency')
+        self.git('commit', '--allow-empty', '-qm', subject)
+        member = self.git('rev-parse', 'HEAD')
+        self.git('switch', '-q', 'main')
+        self.git('merge', '--no-ff', 'dependency', '-qm', 'Merge pull request #8 from fork/dependency')
+        original = self.git('rev-parse', 'HEAD')
+        pr = {**self.pr, 'number': 8, 'headRefName': 'dependency'}
+        self.prs.append(pr)
+        self.members[8] = [member]
+
+        for landed in (clean, doubled):
+            self.git('commit', '--amend', '-qm', f'{landed} (#8)')
+            tip = self.git('rev-parse', 'HEAD')
+            for merge_oid in (tip, original):
+                pr['mergeCommit'] = {'oid': merge_oid}
+                for hosted in (clean, doubled):
+                    pr['title'] = hosted
+                    with self.subTest(landed=landed, exact=merge_oid == tip, hosted=hosted):
+                        plan = self.execute(base=self.merge, update_pr_titles=True)
+                        rows = plan['review_or_changed_commits']
+                        self.assertEqual([r.get('subject_new', r.get('review')) for r in rows],
+                                         [f'{clean} (#8)'] if landed == doubled else [])
+                        self.assertEqual([r['after'] for r in plan['pr_title_updates']],
+                                         [clean] if hosted == doubled else [])
+                        self.assertEqual(plan['pr_title_summary']['unmatched'], 0)
+
+        for landed, hosted in ((doubled, f'{clean} with an unrelated change'),
+                               (f'[`🎨✨`] {subject}', clean)):
+            with self.subTest(unmatched_landing=landed, hosted=hosted):
+                self.git('commit', '--amend', '-qm', f'{landed} (#8)')
+                pr.update(title=hosted, mergeCommit={'oid': original})
+                rejected = self.execute(base=self.merge, update_pr_titles=True)
+                self.assertIn('does not match', rejected['review_or_changed_commits'][0]['review'])
+                self.assertEqual(rejected['candidate_tip'], self.git('rev-parse', 'HEAD'))
+                self.assertEqual(rejected['pr_title_updates'], [])
+
     def test_hosted_updates_use_landed_wording_and_skip_rewrites_on_retry(self):
         self.git('commit', '-q', '--amend', '-m', '[`🎨✨`] Landed wording (#7)')
         self.pr['mergeCommit']['oid'] = self.git('rev-parse', 'HEAD')
