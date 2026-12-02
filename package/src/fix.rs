@@ -16,7 +16,7 @@ pub struct Fixed {
 }
 
 /// Replaces shortcodes such as `:jigsaw:` by the emoji, wherever the vocabulary knows them.
-fn replace_shortcodes(vocab: &Vocabulary, text: &str) -> String {
+pub(crate) fn replace_shortcodes(vocab: &Vocabulary, text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
     while let Some(start) = rest.find(':') {

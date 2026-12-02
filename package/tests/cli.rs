@@ -531,6 +531,75 @@ fn stored_dependabot_upgrades_pass_checks_and_get_one_caption() {
 }
 
 #[test]
+fn merge_caption_removes_only_a_heading_copied_from_the_incoming_subject() {
+    let repo = tempfile::tempdir().unwrap();
+    let here = repo.path();
+    git(here, &["init", "-q"]);
+    git(here, &["commit", "--allow-empty", "-qm", "base"]);
+    let expect = |input: &str, title: &str| {
+        let run = gitmoji(
+            here,
+            &[
+                "merge-caption",
+                "--json",
+                "--pr",
+                "17",
+                "--title",
+                input,
+                "HEAD^",
+                "HEAD",
+            ],
+        );
+        assert!(run.status.success(), "{}", text(&run));
+        let result: serde_json::Value = serde_json::from_slice(&run.stdout).unwrap();
+        assert_eq!(result["title"], title, "{input}");
+        assert_eq!(result["subject"], format!("{title} (#17)"), "{input}");
+        assert_eq!(result["recognized"], 1);
+        assert_eq!(result["total"], 1);
+    };
+
+    let subject = "🧑‍💻⬆ — (deps): Bump fixture-mill";
+    let clean = "[`🧑‍💻⬆️`] Bump fixture-mill";
+    git(here, &["commit", "--allow-empty", "-qm", subject]);
+    expect(subject, clean);
+    expect(
+        "🧑‍💻⬆️ — (deps): Bump fixture-mill from 1 to 2 in /app",
+        &format!("{clean} from 1 to 2 in /app"),
+    );
+    expect(&format!("[`🧑‍💻⬆️`] {subject}"), clean);
+    expect(clean, clean);
+
+    for edited in [
+        "🧑‍💻⬆ — (deps): Document the resolver",
+        "🧑‍💻⬆ — (api): Bump fixture-mill",
+        "🧑‍💻 Improve update previews",
+    ] {
+        expect(edited, &format!("[`🧑‍💻⬆️`] {edited}"));
+    }
+
+    let ticketed = "🧩🐛 #9 (export): Retain the :arrow_up: label";
+    git(here, &["commit", "--allow-empty", "-qm", ticketed]);
+    expect(ticketed, "[`🧩🐛`] Retain the :arrow_up: label");
+    let other_ticket = "🧩🐛 #19 (export): Retain the :arrow_up: label";
+    expect(other_ticket, &format!("[`🧩🐛`] {other_ticket}"));
+
+    let bot = "dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>";
+    let stored = ":construction_worker::arrow_up: — (ci): Update fixture-runner";
+    git(
+        here,
+        &["commit", "--allow-empty", "--author", bot, "-qm", stored],
+    );
+    for title in [
+        stored,
+        "👷:arrow_up: — (ci): Update fixture-runner",
+        "👷⬆ — (ci): Update fixture-runner",
+        "👷⬆️ — (ci): Update fixture-runner",
+    ] {
+        expect(title, "[`👷⬆️`] Update fixture-runner");
+    }
+}
+
+#[test]
 fn log_exits_quietly_when_its_reader_has_closed_the_pipe() {
     let repo = tempfile::tempdir().unwrap();
     git(repo.path(), &["init", "-q"]);

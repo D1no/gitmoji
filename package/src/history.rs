@@ -19,7 +19,7 @@ use gitmoji_triangle::caption;
 use gitmoji_triangle::check::{check_branch_message, check_stored_message, checked_against};
 use gitmoji_triangle::config::{Config, Level};
 use gitmoji_triangle::subject::{self, REVIEW_RESPONSE, REVIEW_RESPONSE_CODE};
-use gitmoji_triangle::vocabulary::{Slot, Vocabulary, normalize};
+use gitmoji_triangle::vocabulary::{Slot, Vocabulary};
 
 /// One commit as git stores it.
 struct Commit {
@@ -146,19 +146,6 @@ pub struct IncomingCommits {
     pub subjects: Vec<String>,
     /// Any incoming commit has multiple parents.
     pub contains_merge: bool,
-    /// Indices of the subjects Dependabot also used as default PR titles.
-    dependabot_subjects: Vec<usize>,
-}
-
-// The bot's authored tags and the editable PR title can use different
-// presentation selectors. Keep the job separator and scope literal.
-fn same_job_heading(stored: &str, title: &str) -> bool {
-    match (stored.split_once(" — ("), title.split_once(" — (")) {
-        (Some((stored_tags, stored_scope)), Some((title_tags, title_scope))) => {
-            stored_scope == title_scope && normalize(stored_tags) == normalize(title_tags)
-        }
-        _ => false,
-    }
 }
 
 impl IncomingCommits {
@@ -180,21 +167,6 @@ impl IncomingCommits {
         vocab: &Vocabulary,
         is_ticket: impl Fn(&str) -> bool,
     ) -> Result<caption::Caption> {
-        let original = caption::without_inventory(title, vocab);
-        // Dependabot can shorten its stored commit subject while retaining versions and paths in the PR title.
-        let title = original
-            .split_once("): ")
-            .and_then(|(heading, summary)| {
-                self.dependabot_subjects
-                    .iter()
-                    .any(|&index| {
-                        self.subjects[index]
-                            .split_once("): ")
-                            .is_some_and(|(bot, _)| same_job_heading(bot, heading))
-                    })
-                    .then_some(summary)
-            })
-            .unwrap_or(title);
         caption::summarize_pr_with_tickets(
             number,
             title,
@@ -264,7 +236,6 @@ pub(crate) fn incoming_commits_with(
     let mut fields = log.split_terminator('\0');
     let mut subjects = Vec::new();
     let mut contains_merge = false;
-    let mut dependabot_subjects = Vec::new();
     while let Some(parents) = fields.next() {
         let author = fields
             .next()
@@ -274,17 +245,13 @@ pub(crate) fn incoming_commits_with(
             .context("missing subject in the incoming commit log")?;
         if parents.split_ascii_whitespace().nth(1).is_some() {
             contains_merge = true;
-        } else if let Some(job) = dependabot_upgrade(vocab, author, subject) {
-            dependabot_subjects.push(subjects.len());
-            subjects.push(job.into_owned());
         } else {
-            subjects.push(subject.to_owned());
+            subjects.push(dependabot_message(vocab, author, subject).into_owned());
         }
     }
     Ok(IncomingCommits {
         subjects,
         contains_merge,
-        dependabot_subjects,
     })
 }
 
