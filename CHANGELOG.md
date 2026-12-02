@@ -2,6 +2,12 @@
 
 The CLI, skill, and bundled vocabulary share one release number.
 
+## 0.25.1 (2 December 2026)
+
+- A pull request that copies an incoming commit’s Gitmoji heading now displays the inventory once, including for a Unicode dependency update from an Enterprise author. The PR can retain extra version or directory information after the copied summary. Independently worded titles keep their text.
+- The managed title workflow repairs an already doubled open title on its next run. For previously landed merges, the history upgrade preview can corroborate an older doubled caption even after the hosted PR title has been corrected. [Dependabot examples](https://github.com/D1no/gitmoji/blob/v0.25.1/skills/gitmoji/references/dependabot.md)
+- To adopt, set `[vocabulary].version` to `"0.25.1"`, run the standalone installer with `--pinned`, then run `gitmoji init` and `gitmoji doctor`. Land the refreshed managed workflow pin before re-running the title sync.
+
 ## 0.25.0 (28 November 2026)
 
 - Run `gitmoji work guide` for examples of searchable issue titles, open decisions, pull request openings and handing back unfinished work. The installed skill includes the same [authoring guide](https://github.com/D1no/gitmoji/blob/v0.25.0/skills/gitmoji/references/work-authoring.md).
