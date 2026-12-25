@@ -44,8 +44,8 @@ fn lefthook_config(top: &Path) -> Result<Option<Value>> {
     let text = std::fs::read_to_string(&path).context("cannot read Lefthook configuration")?;
     let cfg: Value = match path.extension().and_then(OsStr::to_str) {
         Some("yaml" | "yml") => {
-            let mut yaml: serde_yaml_ng::Value =
-                serde_yaml_ng::from_str(&text).context("invalid Lefthook YAML")?;
+            let mut yaml: yaml_serde::Value =
+                yaml_serde::from_str(&text).context("invalid Lefthook YAML")?;
             yaml.apply_merge().context("invalid Lefthook YAML merge")?;
             serde_json::to_value(yaml).context("invalid Lefthook configuration")?
         }

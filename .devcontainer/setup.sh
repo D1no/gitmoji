@@ -10,7 +10,7 @@ git config --global --add safe.directory "$(pwd)"
 sudo chown "$(id -u):$(id -g)" package/target
 
 # lefthook runs the git hooks. One static binary, pinned.
-lefthook_version=2.2.2
+lefthook_version=2.3.3
 case "$(uname -m)" in
   x86_64) arch=x86_64 ;;
   aarch64 | arm64) arch=arm64 ;;

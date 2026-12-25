@@ -10,7 +10,7 @@ use gitmoji_triangle::config::Config;
 use gitmoji_triangle::subject::{self, Subject, SubjectError};
 use gitmoji_triangle::vocabulary::Vocabulary;
 use serde::Deserialize;
-use serde_yaml_ng::{Mapping, Value};
+use yaml_serde::{Mapping, Value};
 
 use super::{Row, Status};
 use crate::history::{DEPENDABOT_AUTHOR, dependabot_message};
@@ -50,16 +50,16 @@ fn read(top: &Path, file: &str) -> Result<Option<Dependabot>> {
     }
     let text = fs::read_to_string(path).with_context(|| format!("cannot read {file}"))?;
     // Report the location without quoting potentially unrelated registry settings.
-    let invalid = |error: serde_yaml_ng::Error| {
+    let invalid = |error: yaml_serde::Error| {
         let at = error
             .location()
             .map(|loc| format!(" at line {}, column {}", loc.line(), loc.column()))
             .unwrap_or_default();
         anyhow!("{file} has invalid YAML or an invalid Dependabot configuration{at}")
     };
-    let mut doc: Value = serde_yaml_ng::from_str(&text).map_err(invalid)?;
+    let mut doc: Value = yaml_serde::from_str(&text).map_err(invalid)?;
     doc.apply_merge().map_err(invalid)?;
-    serde_yaml_ng::from_value(doc).map(Some).map_err(invalid)
+    yaml_serde::from_value(doc).map(Some).map_err(invalid)
 }
 
 pub(super) fn inspect(top: &Path, settings: Option<&Path>, vocab: &Vocabulary) -> Option<Row> {

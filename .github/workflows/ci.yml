@@ -61,7 +61,7 @@ jobs:
           rustup toolchain install "$channel" --profile minimal --component llvm-tools-preview
 
       - name: Install cargo-llvm-cov
-        run: cargo install cargo-llvm-cov --locked --version 0.6.21
+        run: cargo install cargo-llvm-cov --locked --version 0.9.4
 
       - name: Measure coverage
         run: |
@@ -84,11 +84,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v5
+      - uses: pnpm/action-setup@v6
         with:
           package_json_file: website/package.json
 
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: pnpm
