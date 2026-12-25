@@ -2,6 +2,12 @@
 
 The CLI, skill, and bundled vocabulary share one release number.
 
+## 0.25.2 (25 December 2026)
+
+- The CLI bundles an updated SQLite library and reads Dependabot and Lefthook configuration with a maintained YAML parser.
+- The landing page and Storybook build with refreshed dependencies. The website preview uses the nginx 1.31 image.
+- Existing projects can adopt `0.25.2` through their usual pinned upgrade. Commit headings, vocabulary and configuration formats are unchanged.
+
 ## 0.25.1 (2 December 2026)
 
 - A pull request that copies an incoming commit’s Gitmoji heading now displays the inventory once, including for a Unicode dependency update from an Enterprise author. The PR can retain extra version or directory information after the copied summary. Independently worded titles keep their text.

@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 env:
-  GITMOJI_VERSION: '0.25.1'
+  GITMOJI_VERSION: '0.25.2'
 
 jobs:
   gitmoji-commits:
